@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Requires keplergl 0.4+, which fixes the `pkg_resources` import error with setuptools>=81 and uv (#17)
+- Maps render with kepler.gl 3.x and show its Share menu, e.g. to download the current map config via Export Map → JSON (#13)
+- Supports Python 3.13
+
 ## 0.4.0
 
 - Renders via `st.iframe` on newer Streamlit versions, falls back to `st.components.v1.html`
