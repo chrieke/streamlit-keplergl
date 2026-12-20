@@ -1,3 +1,6 @@
+import json
+
+import pandas as pd
 import pytest
 import streamlit as st
 from keplergl import KeplerGl
@@ -41,13 +44,25 @@ def test_renders_map_with_figure_height(iframe_calls):
     assert call["width"] == "stretch"
 
 
-def test_decodes_keplergl_bytes_to_str(iframe_calls):
-    """keplergl returns utf-8 bytes, but streamlit expects a str."""
-    keplergl_static(KeplerGl(height=400))
+def test_renders_data_into_html(iframe_calls, capsys):
+    df = pd.DataFrame({"City": ["Lyon"], "Latitude": [45.76], "Longitude": [4.84]})
+    keplergl_static(KeplerGl(height=400, data={"cities": df}))
 
     html = iframe_calls[0]["html"]
     assert isinstance(html, str)
-    assert "kepler" in html.lower()
+    assert "keplergl.min.js" in html
+    assert "Lyon" in html
+    # keplergl's "Map saved to ...!" message is not printed.
+    assert capsys.readouterr().out == ""
+
+
+def test_blob_loader_embeds_page_without_closing_script_early():
+    page = '<html><script>var s = "</script>";</script>ü</html>'
+    loader = streamlit_keplergl._blob_loader(page)
+
+    assert loader.count("</script>") == 1
+    embedded = loader.split("new Blob([", 1)[1].rsplit("], {type", 1)[0]
+    assert json.loads(embedded) == page
 
 
 def test_explicit_height_and_width_override_figure(iframe_calls):
@@ -67,19 +82,20 @@ def test_falls_back_to_components_html_without_st_iframe(html_calls):
 
 
 def test_passes_center_map_and_read_only_to_keplergl(iframe_calls, monkeypatch):
-    """Guards against a signature change in the keplergl `_repr_html_` API."""
+    """Guards against a signature change in the keplergl `save_to_html` API."""
     fig = KeplerGl(height=400)
     received = {}
-    original = fig._repr_html_
+    original = fig.save_to_html
 
     def spy(**kwargs):
         received.update(kwargs)
         return original(**kwargs)
 
-    monkeypatch.setattr(fig, "_repr_html_", spy)
+    monkeypatch.setattr(fig, "save_to_html", spy)
     keplergl_static(fig, center_map=True, read_only=True)
 
-    assert received == {"center_map": True, "read_only": True}
+    assert received["center_map"] is True
+    assert received["read_only"] is True
 
 
 @pytest.mark.parametrize("fig", ["not a map", None, 42])

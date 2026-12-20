@@ -10,7 +10,8 @@ readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Christoph Rieke" }]
 requires-python = ">=3.10"
-dependencies = ["streamlit>=1.0", "keplergl"]
+# keplergl<0.4 imports pkg_resources, which fails without setuptools<81 installed.
+dependencies = ["streamlit>=1.0", "keplergl>=0.4"]
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Intended Audience :: Developers",
@@ -19,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: GIS",
     "Topic :: Scientific/Engineering :: Visualization",
 ]
