@@ -1,8 +1,39 @@
+import contextlib
+import io
+import json
+import tempfile
+from pathlib import Path
 from typing import Optional
 
 import streamlit as st
 import streamlit.components.v1 as components
 from keplergl import KeplerGl
+
+
+def _to_html(fig: KeplerGl, center_map: bool, read_only: bool) -> str:
+    """Renders the map to a standalone html page via keplergl's file export."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        path = Path(tmp_dir) / "map.html"
+        # `save_to_html` prints "Map saved to ...!" on every call.
+        with contextlib.redirect_stdout(io.StringIO()):
+            fig.save_to_html(
+                file_name=str(path), center_map=center_map, read_only=read_only
+            )
+        return path.read_text(encoding="utf-8")
+
+
+def _blob_loader(html: str) -> str:
+    """Wraps the page so the iframe loads it from a `blob:` url.
+
+    Streamlit embeds html as an `about:srcdoc` iframe. There the kepler.gl map loads,
+    but MapLibre requests no basemap tiles. Loaded from a `blob:` url, it does.
+    """
+    # Escaping "<" keeps "</script>" inside the page from closing this script.
+    page = json.dumps(html).replace("<", "\\u003c")
+    return (
+        "<script>location.replace(URL.createObjectURL("
+        f"new Blob([{page}], {{type: 'text/html'}})));</script>"
+    )
 
 
 def keplergl_static(
@@ -37,9 +68,7 @@ def keplergl_static(
             "fig argument has to be a keplergl map object of type keplergl.KeplerGl!"
         )
 
-    html = fig._repr_html_(center_map=center_map, read_only=read_only)
-    if isinstance(html, bytes):  # keplergl returns utf-8 encoded bytes.
-        html = html.decode("utf-8")
+    html = _blob_loader(_to_html(fig, center_map=center_map, read_only=read_only))
 
     if height is None:
         height = fig.height
