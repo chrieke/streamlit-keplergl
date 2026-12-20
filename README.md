@@ -63,7 +63,8 @@ But if your map contains data, you can use the `center_map` parameter, see
 
 **Static component:**  
 This is a static Streamlit component, thus information from browser interaction can not be passed back from
-KeplerGL to Python.
+KeplerGL to Python. To save map changes made in the browser, use **Share → Export Map → JSON** in the map's side
+panel and pass the file's `config` entry to `KeplerGl(config=...)`.
 
 Also see the [kepler.gl](https://docs.kepler.gl/docs/keplergl-jupyter#2-add-data) documentation
 for general info on usage of kepler.gl in Python.
